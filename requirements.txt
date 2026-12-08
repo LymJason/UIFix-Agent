@@ -1,0 +1,8 @@
+openai
+playwright
+opencv-python
+scikit-image
+pillow
+numpy
+python-dotenv
+matplotlib

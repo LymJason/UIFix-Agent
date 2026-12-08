@@ -1,0 +1,7 @@
+-r requirements.txt
+beautifulsoup4==4.15.0
+colormath==3.0.0
+openai-clip==1.0.1
+scikit-learn==1.6.1
+torch==2.7.1
+torchvision==0.22.1

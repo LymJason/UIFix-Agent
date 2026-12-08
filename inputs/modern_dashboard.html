@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PulseOps — Revenue &amp; Operations Overview</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1280px;
+    min-height: 860px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #f1f5f9;
+    color: #0f172a;
+    display: flex;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    background: #0f172a;
+    color: #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 18px 14px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 6px 18px;
+    border-bottom: 1px solid #1e293b;
+  }
+  .brand-logo {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #6366f1, #38bdf8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-weight: 800;
+    font-size: 15px;
+  }
+  .brand-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: -0.2px;
+  }
+  .brand-badge {
+    margin-left: auto;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: #312e81;
+    color: #a5b4fc;
+  }
+
+  .nav-group { margin-top: 18px; }
+  .nav-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: #64748b;
+    padding: 0 10px 8px;
+    text-transform: uppercase;
+  }
+  .nav-list { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: 7px;
+    color: #94a3b8;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .nav-item.active {
+    background: #1e293b;
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: inset 3px 0 0 #6366f1;
+  }
+  .nav-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #ffffff;
+  }
+  .nav-pill.muted {
+    background: #1e293b;
+    color: #94a3b8;
+  }
+
+  .plan-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 20px;
+  }
+  .plan-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #f8fafc;
+    display: flex;
+    justify-content: space-between;
+  }
+  .plan-sub {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 4px;
+  }
+  .plan-bar {
+    height: 6px;
+    background: #0f172a;
+    border-radius: 999px;
+    margin: 10px 0;
+    overflow: hidden;
+  }
+  .plan-bar-fill {
+    width: 78%;
+    height: 100%;
+    background: linear-gradient(90deg, #6366f1, #38bdf8);
+    border-radius: 999px;
+  }
+  .plan-btn {
+    display: block;
+    width: 100%;
+    text-align: center;
+    padding: 6px 0;
+    border-radius: 6px;
+    background: #4f46e5;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  /* Main Area */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  /* Topbar */
+  .topbar {
+    height: 60px;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .page-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+  }
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10b981;
+  }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .search-box {
+    width: 210px;
+    height: 32px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #f8fafc;
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #64748b;
+    font-size: 12px;
+  }
+  .kbd {
+    font-size: 10px;
+    padding: 1px 5px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    background: #ffffff;
+    color: #475569;
+  }
+  .date-pill {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+  }
+  .primary-btn {
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 7px;
+    background: #4f46e5;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+  }
+  .avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #e0e7ff;
+    color: #3730a3;
+    font-weight: 700;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #c7d2fe;
+  }
+
+  /* Dashboard Body */
+  .content {
+    padding: 20px 24px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .card-sub {
+    font-size: 11px;
+    color: #64748b;
+  }
+
+  /* Row 1: KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  .kpi-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .kpi-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+  }
+  .delta {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+  .delta.up { background: #dcfce7; color: #15803d; }
+  .delta.down { background: #fee2e2; color: #b91c1c; }
+  .kpi-value {
+    font-size: 24px;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 8px 0 6px;
+    letter-spacing: -0.5px;
+  }
+  .kpi-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #64748b;
+  }
+
+  /* Row 2: Charts */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1.85fr 1fr;
+    gap: 16px;
+  }
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 11px;
+    color: #475569;
+  }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  .bar-chart {
+    height: 190px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    padding-left: 38px;
+    padding-bottom: 22px;
+  }
+  .grid-line {
+    border-top: 1px dashed #e2e8f0;
+    position: relative;
+    height: 1px;
+  }
+  .grid-line span {
+    position: absolute;
+    left: -38px;
+    top: -8px;
+    font-size: 10px;
+    color: #94a3b8;
+  }
+  .bars-layer {
+    position: absolute;
+    left: 48px;
+    right: 12px;
+    top: 4px;
+    bottom: 22px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+  .bar-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    justify-content: flex-end;
+    position: relative;
+  }
+  .bar-pair {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 164px;
+  }
+  .bar {
+    width: 16px;
+    border-radius: 4px 4px 0 0;
+  }
+  .bar.actual { background: #4f46e5; }
+  .bar.target { background: #cbd5e1; }
+  .bar-month {
+    font-size: 11px;
+    color: #64748b;
+    position: absolute;
+    bottom: -20px;
+  }
+
+  .donut-wrap {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding-top: 8px;
+  }
+  .channel-list {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .channel-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+  .channel-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #334155;
+    font-weight: 500;
+  }
+  .channel-val {
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  /* Row 3: Table & SLA */
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 1.65fr 1fr;
+    gap: 16px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 8px 10px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+  }
+  th.num, td.num { text-align: right; }
+  td {
+    padding: 10px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+  }
+  tr:last-child td { border-bottom: none; }
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11.5px;
+    color: #0f172a;
+    font-weight: 600;
+  }
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .pill.paid { background: #dcfce7; color: #166534; }
+  .pill.pending { background: #fef3c7; color: #92400e; }
+  .pill.failed { background: #fee2e2; color: #991b1b; }
+
+  .sla-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sla-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+    font-size: 12px;
+  }
+  .sla-name { font-weight: 600; color: #1e293b; }
+  .sla-meta { font-weight: 700; color: #0f172a; }
+  .sla-bar {
+    height: 7px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .sla-fill { height: 100%; border-radius: 999px; }
+  .sla-fill.ok { background: #10b981; }
+  .sla-fill.warn { background: #f59e0b; }
+  .sla-fill.blue { background: #3b82f6; }
+</style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div>
+      <div class="brand">
+        <div class="brand-logo">P</div>
+        <span class="brand-name">PulseOps</span>
+        <span class="brand-badge">PRO</span>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-label">Overview</div>
+        <ul class="nav-list">
+          <li><a class="nav-item active" href="#"><span>Dashboard</span></a></li>
+          <li><a class="nav-item" href="#"><span>Revenue</span><span class="nav-pill muted">Q3</span></a></li>
+          <li><a class="nav-item" href="#"><span>Orders</span></a></li>
+          <li><a class="nav-item" href="#"><span>Alerts</span><span class="nav-pill">12</span></a></li>
+        </ul>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-label">Analytics</div>
+        <ul class="nav-list">
+          <li><a class="nav-item" href="#"><span>Funnels</span></a></li>
+          <li><a class="nav-item" href="#"><span>Retention</span></a></li>
+          <li><a class="nav-item" href="#"><span>SLA Health</span></a></li>
+        </ul>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-label">Workspace</div>
+        <ul class="nav-list">
+          <li><a class="nav-item" href="#"><span>Team &amp; Roles</span></a></li>
+          <li><a class="nav-item" href="#"><span>API Keys</span></a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="plan-card">
+      <div class="plan-title"><span>Enterprise Quota</span><span>78%</span></div>
+      <div class="plan-sub">7.8M / 10M events used</div>
+      <div class="plan-bar"><div class="plan-bar-fill"></div></div>
+      <a class="plan-btn" href="#">Manage Plan</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 class="page-title">Revenue &amp; Operations Overview</h1>
+        <span class="status-badge"><span class="status-dot"></span>System Healthy</span>
+      </div>
+      <div class="topbar-right">
+        <div class="search-box"><span>Search orders, metrics...</span><span class="kbd">⌘K</span></div>
+        <div class="date-pill">Last 30 Days</div>
+        <a class="primary-btn" href="#">+ Export Report</a>
+        <div class="avatar">AL</div>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- Row 1: 4 KPI Cards -->
+      <section class="kpi-grid">
+        <div class="card">
+          <div class="kpi-top">
+            <span class="kpi-label">Total Revenue</span>
+            <span class="delta up">+14.2%</span>
+          </div>
+          <div class="kpi-value">$128,450</div>
+          <div class="kpi-foot">
+            <span>vs $112,480 last mo</span>
+            <svg width="64" height="22" viewBox="0 0 64 22"><polyline fill="none" stroke="#10b981" stroke-width="2" points="2,18 14,15 26,16 38,9 50,11 62,3"/></svg>
+          </div>
+        </div>
+        <div class="card">
+          <div class="kpi-top">
+            <span class="kpi-label">Active Users</span>
+            <span class="delta up">+8.7%</span>
+          </div>
+          <div class="kpi-value">24,892</div>
+          <div class="kpi-foot">
+            <span>3,410 new this week</span>
+            <svg width="64" height="22" viewBox="0 0 64 22"><polyline fill="none" stroke="#6366f1" stroke-width="2" points="2,17 14,14 26,12 38,13 50,7 62,5"/></svg>
+          </div>
+        </div>
+        <div class="card">
+          <div class="kpi-top">
+            <span class="kpi-label">Conversion Rate</span>
+            <span class="delta down">-0.4%</span>
+          </div>
+          <div class="kpi-value">4.68%</div>
+          <div class="kpi-foot">
+            <span>Target: 5.00%</span>
+            <svg width="64" height="22" viewBox="0 0 64 22"><polyline fill="none" stroke="#ef4444" stroke-width="2" points="2,6 14,9 26,8 38,13 50,14 62,17"/></svg>
+          </div>
+        </div>
+        <div class="card">
+          <div class="kpi-top">
+            <span class="kpi-label">Avg. API Latency</span>
+            <span class="delta up">-18.5%</span>
+          </div>
+          <div class="kpi-value">142 ms</div>
+          <div class="kpi-foot">
+            <span>P99: 290 ms</span>
+            <svg width="64" height="22" viewBox="0 0 64 22"><polyline fill="none" stroke="#0ea5e9" stroke-width="2" points="2,5 14,8 26,12 38,11 50,15 62,18"/></svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- Row 2: Charts -->
+      <section class="charts-grid">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Monthly Revenue vs Target</div>
+              <div class="card-sub">Gross recurring revenue in USD (Jan – Aug)</div>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><span class="swatch" style="background:#4f46e5"></span>Actual</span>
+              <span class="legend-item"><span class="swatch" style="background:#cbd5e1"></span>Target</span>
+            </div>
+          </div>
+          <div class="bar-chart">
+            <div class="grid-line"><span>$40k</span></div>
+            <div class="grid-line"><span>$30k</span></div>
+            <div class="grid-line"><span>$20k</span></div>
+            <div class="grid-line"><span>$10k</span></div>
+            <div class="grid-line"><span>$0</span></div>
+            <div class="bars-layer">
+              <div class="bar-group"><div class="bar-pair"><div class="bar actual" style="height:82px"></div><div class="bar target" style="height:90px"></div></div><span class="bar-month">Jan</span></div>
+              <div class="bar-group"><div class="bar-pair"><div class="bar actual" style="height:98px"></div><div class="bar target" style="height:95px"></div></div><span class="bar-month">Feb</span></div>
+              <div class="bar-group"><div class="bar-pair"><div class="bar actual" style="height:112px"></div><div class="bar target" style="height:105px"></div></div><span class="bar-month">Mar</span></div>
+              <div class="bar-group"><div class="bar-pair"><div class="bar actual" style="height:104px"></div><div class="bar target" style="height:110px"></div></div><span class="bar-month">Apr</span></div>
+              <div class="bar-group"><div class="bar-pair"><div class="bar actual" style="height:126px"></div><div class="bar target" style="height:118px"></div></div><span class="bar-month">May</span></div>
+              <div class="bar-group"><div class="bar-pair"><div class="bar actual" style="height:134px"></div><div class="bar target" style="height:125px"></div></div><span class="bar-month">Jun</span></div>
+              <div class="bar-group"><div class="bar-pair"><div class="bar actual" style="height:142px"></div><div class="bar target" style="height:132px"></div></div><span class="bar-month">Jul</span></div>
+              <div class="bar-group"><div class="bar-pair"><div class="bar actual" style="height:152px"></div><div class="bar target" style="height:140px"></div></div><span class="bar-month">Aug</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Acquisition Channels</div>
+              <div class="card-sub">Share of qualified signups</div>
+            </div>
+          </div>
+          <div class="donut-wrap">
+            <svg width="136" height="136" viewBox="0 0 136 136">
+              <circle cx="68" cy="68" r="50" fill="none" stroke="#e2e8f0" stroke-width="18"/>
+              <circle cx="68" cy="68" r="50" fill="none" stroke="#4f46e5" stroke-width="18" stroke-dasharray="132 314" transform="rotate(-90 68 68)"/>
+              <circle cx="68" cy="68" r="50" fill="none" stroke="#0ea5e9" stroke-width="18" stroke-dasharray="88 314" stroke-dashoffset="-132" transform="rotate(-90 68 68)"/>
+              <circle cx="68" cy="68" r="50" fill="none" stroke="#10b981" stroke-width="18" stroke-dasharray="56 314" stroke-dashoffset="-220" transform="rotate(-90 68 68)"/>
+              <circle cx="68" cy="68" r="50" fill="none" stroke="#f59e0b" stroke-width="18" stroke-dasharray="38 314" stroke-dashoffset="-276" transform="rotate(-90 68 68)"/>
+              <text x="68" y="65" text-anchor="middle" font-size="18" font-weight="800" fill="#0f172a">74%</text>
+              <text x="68" y="81" text-anchor="middle" font-size="10" fill="#64748b">Organic+Dir</text>
+            </svg>
+            <div class="channel-list">
+              <div class="channel-row"><span class="channel-name"><span class="swatch" style="background:#4f46e5"></span>Organic</span><span class="channel-val">42%</span></div>
+              <div class="channel-row"><span class="channel-name"><span class="swatch" style="background:#0ea5e9"></span>Direct</span><span class="channel-val">28%</span></div>
+              <div class="channel-row"><span class="channel-name"><span class="swatch" style="background:#10b981"></span>Referral</span><span class="channel-val">18%</span></div>
+              <div class="channel-row"><span class="channel-name"><span class="swatch" style="background:#f59e0b"></span>Social</span><span class="channel-val">12%</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Row 3: Table + SLA Health -->
+      <section class="bottom-grid">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Recent Enterprise Orders</div>
+              <div class="card-sub">Latest billing transactions across regions</div>
+            </div>
+            <span class="card-sub">Showing 4 of 148</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Plan</th>
+                <th>Status</th>
+                <th class="num">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">#ORD-9421</td>
+                <td>Northwind Cloud</td>
+                <td>Enterprise Annual</td>
+                <td><span class="pill paid">Paid</span></td>
+                <td class="num mono">$18,400.00</td>
+              </tr>
+              <tr>
+                <td class="mono">#ORD-9420</td>
+                <td>Kestrel Robotics</td>
+                <td>Scale Monthly</td>
+                <td><span class="pill paid">Paid</span></td>
+                <td class="num mono">$4,250.00</td>
+              </tr>
+              <tr>
+                <td class="mono">#ORD-9419</td>
+                <td>Helios BioLabs</td>
+                <td>Enterprise Annual</td>
+                <td><span class="pill pending">Pending</span></td>
+                <td class="num mono">$24,000.00</td>
+              </tr>
+              <tr>
+                <td class="mono">#ORD-9418</td>
+                <td>Vanguard Media</td>
+                <td>Pro Team</td>
+                <td><span class="pill failed">Failed</span></td>
+                <td class="num mono">$1,890.00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Service SLA Health</div>
+              <div class="card-sub">30-day rolling availability</div>
+            </div>
+          </div>
+          <div class="sla-list">
+            <div>
+              <div class="sla-head"><span class="sla-name">API Gateway</span><span class="sla-meta">99.98%</span></div>
+              <div class="sla-bar"><div class="sla-fill ok" style="width:99%"></div></div>
+            </div>
+            <div>
+              <div class="sla-head"><span class="sla-name">Auth Cluster</span><span class="sla-meta">99.95%</span></div>
+              <div class="sla-bar"><div class="sla-fill ok" style="width:97%"></div></div>
+            </div>
+            <div>
+              <div class="sla-head"><span class="sla-name">Billing Worker</span><span class="sla-meta">98.40%</span></div>
+              <div class="sla-bar"><div class="sla-fill warn" style="width:86%"></div></div>
+            </div>
+            <div>
+              <div class="sla-head"><span class="sla-name">Edge CDN</span><span class="sla-meta">100.0%</span></div>
+              <div class="sla-bar"><div class="sla-fill blue" style="width:100%"></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
