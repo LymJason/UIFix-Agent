@@ -56,10 +56,19 @@ DOM_SCRIPT = r"""
     const visible = element.checkVisibility({checkOpacity: true, checkVisibilityCSS: true});
     const inViewport = rect.width >= 1 && rect.height >= 1 && rect.right > 0 &&
       rect.bottom > 0 && rect.left < innerWidth && rect.top < innerHeight;
-    let visibility = !visible || rect.width < 1 || rect.height < 1
+    const style = getComputedStyle(element);
+    const hasVisualBox = (
+      (style.backgroundColor && style.backgroundColor !== 'rgba(0, 0, 0, 0)') ||
+      (style.backgroundImage && style.backgroundImage !== 'none') ||
+      (element.style && /%/.test(element.style.height || ''))
+    );
+    const isCollapsed = visible && (rect.width < 1 || rect.height < 1) && hasVisualBox;
+    let visibility = isCollapsed
+      ? 'collapsed_zero_size'
+      : (!visible || rect.width < 1 || rect.height < 1)
       ? 'hidden'
       : inViewport ? 'in_viewport' : 'outside_viewport';
-    if (visibility !== 'in_viewport' && !control) continue;
+    if (visibility !== 'in_viewport' && !control && !isCollapsed) continue;
     let occludedBy = null;
     if (visibility === 'in_viewport') {
       const cx = Math.min(innerWidth - 1, Math.max(0, (Math.max(0, rect.left) + Math.min(innerWidth, rect.right)) / 2));
@@ -70,7 +79,6 @@ DOM_SCRIPT = r"""
         occludedBy = selectorFor(topEl);
       }
     }
-    const style = getComputedStyle(element);
     const styles = {};
     for (const key of properties) {
       const val = style[key];
@@ -96,6 +104,8 @@ DOM_SCRIPT = r"""
       },
       styles
     };
+    const uid = element.getAttribute('data-uid');
+    if (uid) entry.uid = uid;
     const cls = element.getAttribute('class');
     if (cls) entry.class = cls;
     if (label) entry.text = label.slice(0, 100);

@@ -45,6 +45,8 @@ def main():
     parser.add_argument("--keep-intermediate", action="store_true",
                         help="保留每轮产物，供配对消融或调试使用")
     parser.add_argument("--task", help="输出任务名，默认使用图片文件名")
+    parser.add_argument("--interactive", action="store_true",
+                        help="静态还原后自动推理交互语义、注入 JS 并执行 Playwright 交互测试自修复")
     parser.add_argument("--generate-only", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     adaptive = args.max_rounds is not None
@@ -54,6 +56,7 @@ def main():
         parser.error(f"目标图片不存在: {source}")
     if (limit > 1 and source == DEFAULT_INPUT.resolve() and args.task is None
             and not args.keep_intermediate and not args.generate_only
+            and not args.interactive
             and sha256(source.read_bytes()).hexdigest() == DEFAULT_SAMPLE_SHA256):
         return subprocess.run(
             [sys.executable, "-B", "-m", "experiments.design2code_official_eval",
@@ -114,11 +117,28 @@ def main():
         log_path.unlink()
     reference_html = source.with_suffix(".html")
     if limit > 1 and not args.generate_only and reference_html.is_file():
-        return subprocess.run(
+        subprocess.run(
             [sys.executable, "-B", "-m", "experiments.design2code_official_eval",
              "--full-run-dir", str(destination), "--reference", str(reference_html)],
             cwd=ROOT, check=False,
-        ).returncode
+        )
+    if args.interactive:
+        from src.interactivity import make_interactive
+        final_round = destination / metrics["rounds"][-1]["artifact_dir"]
+        base_page = destination / "baseline/page.html"
+        static_html = (final_round / "page.html").read_text(encoding="utf-8")
+        base_html = base_page.read_text(encoding="utf-8") if base_page.is_file() else static_html
+        vp = metrics.get("viewport") or {"width": 1280, "height": 860}
+        report = make_interactive(
+            client, static_html, destination / "interactive",
+            baseline_html=base_html, viewport=(vp["width"], vp["height"]),
+        )
+        b = report["baseline_interaction"]
+        f = report["interactive_result"]
+        logging.info("动态交互通过率：静态基线 %d/%d (%.1f%%) -> 动态版 %d/%d (%.1f%%)，JS 报错 %d，产物 %s",
+                     b["passed"], b["total"], b["pass_rate"] * 100,
+                     f["passed"], f["total"], f["pass_rate"] * 100,
+                     f["js_errors"], report["interactive_html"])
     return 0
 
 

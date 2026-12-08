@@ -10,15 +10,23 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
-from .diff_analyzer import diff_map, draw_regions, locate_regions, read_rgb
+from .diff_analyzer import diff_map, draw_crop_compare, draw_regions, locate_regions, read_rgb
 from .llm_client import image_data_url
-from .prompts import CODER_SYSTEM, CRITIC_DECISION, CRITIC_SYSTEM, FULL_CRITIC, VISUAL_CRITIC
+from .patch_engine import apply_patches, extract_patches, inject_anchors
+from .prompts import (
+    CODER_PATCH_SYSTEM,
+    CODER_SYSTEM,
+    CRITIC_DECISION,
+    CRITIC_SYSTEM,
+    FULL_CRITIC,
+    VISUAL_CRITIC,
+)
 from .renderer import PROJECT_ROOT, Renderer
 
 MODES = ("baseline", "visual_only", "full")
 DIRECT_PROMPT_ID = "design2code_direct"
 INITIAL_PROMPT_ID = "ui_fixer_initial_v1"
-FEEDBACK_VERSION = "compact_context_v5"
+FEEDBACK_VERSION = "dual_scale_patch_v7"
 ADAPTIVE_POLICY = {"type": "adaptive", "decision_by": "vlm_critic"}
 PLACEHOLDER = PROJECT_ROOT / "assets/rick.jpg"
 PLACEHOLDER_URL = re.compile(r"""(?P<prefix>["'(=])(?:\./)?rick\.jpg(?=["')\s>])""")
@@ -146,7 +154,8 @@ def run(client, source: Path, destination: Path, mode: str, rounds: int, *,
                     logging.info("第 %d/%d 轮 Design2Code Direct（基线）", number, effective_rounds)
                     answer = client.direct(source)
                 else:
-                    logging.info("第 %d/%d 轮 Coder 修订", number, effective_rounds)
+                    logging.info("第 %d/%d 轮 Coder %s", number, effective_rounds,
+                                 "JSON Patch 定向修复" if mode == "full" else "修订")
                     prompt = f"按目标设计图还原网页。视口为 {width}×{height} CSS 像素。"
                     if shared_context is not None:
                         context_text, images = shared_context
@@ -154,7 +163,8 @@ def run(client, source: Path, destination: Path, mode: str, rounds: int, *,
                     else:
                         images = [("目标设计稿", target_path)]
                         prompt += f"\n\n本轮修复建议：\n{feedback}\n\n当前完整 HTML：\n{html}"
-                    answer = client.complete(CODER_SYSTEM, prompt, images)
+                    coder_sys = CODER_PATCH_SYSTEM if mode == "full" else CODER_SYSTEM
+                    answer = client.complete(coder_sys, prompt, images)
                 record = {
                     "round": number,
                     "tokens": {"coder": answer.usage(), "critic": None},
@@ -164,15 +174,38 @@ def run(client, source: Path, destination: Path, mode: str, rounds: int, *,
                 finish_reason = getattr(answer, "finish_reason", None)
                 if finish_reason is not None:
                     record["finish_reason"] = finish_reason
-                try:
-                    html = extract_html(answer.text, allow_fragment=is_initial,
-                                        finish_reason=finish_reason)
-                except ValueError as error:
-                    raw = folder / "coder_response.txt"
-                    raw.write_text(answer.text, encoding="utf-8")
-                    raise ValueError(
-                        f"{error}（finish_reason={finish_reason or 'unknown'}，原始响应见 {raw}）"
-                    ) from error
+                if not is_initial and mode == "full":
+                    patches = extract_patches(answer.text)
+                    if patches is not None:
+                        html, patch_stats = apply_patches(html, patches)
+                        write_json(folder / "patches.json", patches)
+                        record["patch_stats"] = patch_stats
+                        logging.info("第 %d 轮应用 %d/%d 条 JSON Patch",
+                                     number, patch_stats["applied"], patch_stats["patch_count"])
+                    else:
+                        try:
+                            html = inject_anchors(
+                                extract_html(answer.text, allow_fragment=False,
+                                             finish_reason=finish_reason)
+                            )
+                        except ValueError as error:
+                            raw = folder / "coder_response.txt"
+                            raw.write_text(answer.text, encoding="utf-8")
+                            raise ValueError(
+                                f"{error}（finish_reason={finish_reason or 'unknown'}，原始响应见 {raw}）"
+                            ) from error
+                else:
+                    try:
+                        html = extract_html(answer.text, allow_fragment=is_initial,
+                                            finish_reason=finish_reason)
+                    except ValueError as error:
+                        raw = folder / "coder_response.txt"
+                        raw.write_text(answer.text, encoding="utf-8")
+                        raise ValueError(
+                            f"{error}（finish_reason={finish_reason or 'unknown'}，原始响应见 {raw}）"
+                        ) from error
+                    if mode == "full":
+                        html = inject_anchors(html)
                 html_path.write_text(inline_placeholder(html), encoding="utf-8")
                 elements = renderer.render(html_path, screenshot, (width, height),
                                            collect_dom=mode == "full")
@@ -191,9 +224,12 @@ def run(client, source: Path, destination: Path, mode: str, rounds: int, *,
                     regions = locate_regions(error_map, visible, top_k=8)
                     critic_image = folder / "diff.png"
                     draw_regions(rendered, regions, critic_image, target=target)
+                    crop_image = folder / "crop_compare.png"
+                    has_crop = draw_crop_compare(target, rendered, regions, crop_image, top_n=3)
                     write_json(folder / "regions.json", regions)
                     region_summaries = [
                         {**{key: value for key, value in region.items() if key != "dom"},
+                         "uids": [node["uid"] for node in region["dom"] if node.get("uid")],
                          "selectors": [node["selector"] for node in region["dom"]]}
                         for region in regions
                     ]
@@ -212,6 +248,8 @@ def run(client, source: Path, destination: Path, mode: str, rounds: int, *,
                         *critic_images,
                         ("当前差异标注（含100px标尺与目标残影）", critic_image),
                     ]
+                    if has_crop:
+                        critic_images.append(("局部 1:1 高清放大对照（左目标 vs 右渲染）", crop_image))
                     logging.info("第 %d 轮定位 %d 个差异区域", number, len(regions))
                 if stop_reason is None:
                     critique = client.complete(

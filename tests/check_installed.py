@@ -35,7 +35,8 @@ class FixtureClient:
         assert all(image_data_url(path).startswith("data:image/png;base64,")
                    for _, path in images)
         if system == CRITIC_SYSTEM:
-            expected = ["target.png", "render.png", "diff.png"] if self.mode == "full" else ["target.png", "render.png"]
+            expected = (["target.png", "render.png", "diff.png", "crop_compare.png"]
+                        if self.mode == "full" else ["target.png", "render.png"])
             assert [path.name for _, path in images] == expected
             assert ("#card" in prompt) == (self.mode == "full")
             message = "Move down by 40px and use background #193750."

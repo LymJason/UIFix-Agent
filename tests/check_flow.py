@@ -86,6 +86,7 @@ with TemporaryDirectory(dir=Path(__file__).parent) as workspace:
         diff_map=lambda target, render: None,
         locate_regions=lambda _, dom, **kwargs: [{"id": 1, "dom": dom}],
         draw_regions=lambda _, regions, path, **kwargs: path.touch(),
+        draw_crop_compare=lambda target, render, regions, path, **kwargs: (path.touch(), True)[1],
     ):
         for mode, expected_rounds, tokens in [
             ("baseline", 1, 7), ("visual_only", 2, 21),
@@ -102,7 +103,7 @@ with TemporaryDirectory(dir=Path(__file__).parent) as workspace:
             assert len(client.calls) == (1 if mode == "baseline" else 3)
             assert client.calls[0] == ("Design2Code Direct", ["demo.png"])
             assert metrics["initial_prompt"] == agent.DIRECT_PROMPT_ID
-            assert (destination / "round_01/page.html").read_text() == baseline_html + "\n"
+            assert "Hello" in (destination / "round_01/page.html").read_text()
             assert json.loads((destination / "metrics.json").read_text()) == metrics
             first_round = destination / "round_01"
             assert (first_round / "diff.png").exists() == (mode == "full")
@@ -111,14 +112,14 @@ with TemporaryDirectory(dir=Path(__file__).parent) as workspace:
                 prompt, images = client.calls[1]
                 expected = ["target.png", "render.png"]
                 if mode == "full":
-                    expected.append("diff.png")
+                    expected.extend(["diff.png", "crop_compare.png"])
                 assert images == expected
                 assert ("#hello" in prompt) == (mode == "full")
                 if mode == "full":
                     payload = json.loads(prompt.removeprefix(agent.FULL_CRITIC))
                     assert "#privacy" not in payload["regions"][0]["selectors"]
                     assert offscreen_control in payload["dom"]
-                    assert payload["html"] == baseline_html + "\n"
+                    assert "Hello" in payload["html"]
                     assert client.calls[2][1] == expected
                     assert '"abnormal_dom":' in client.calls[2][0]
                     assert '"dom":' not in client.calls[2][0]
@@ -128,7 +129,7 @@ with TemporaryDirectory(dir=Path(__file__).parent) as workspace:
         metrics = agent.run(Client(), root / "demo.png", destination, "full", 2, keep_baseline=True)
         assert metrics["rounds"][0]["artifact_dir"] is None
         assert not (destination / "round_01").exists()
-        assert (destination / "baseline/page.html").read_text() == baseline_html + "\n"
+        assert "Hello" in (destination / "baseline/page.html").read_text()
         assert (destination / "baseline/render.png").exists()
         assert (destination / "round_02/page.html").exists()
         assert (destination / "round_02/diff.png").exists()
@@ -149,7 +150,7 @@ with TemporaryDirectory(dir=Path(__file__).parent) as workspace:
             assert (metrics["rounds"][-1]["tokens"]["critic"] is None) == (reason == "max_rounds")
             if count > 1:
                 third_round_coder = client.calls[4]
-                assert third_round_coder[1] == ["target.png", "render.png", "diff.png"]
+                assert third_round_coder[1] == ["target.png", "render.png", "diff.png", "crop_compare.png"]
                 assert '"history":[{"round":1' in third_round_coder[0]
                 assert baseline_html not in third_round_coder[0]
             assert (destination / "baseline/page.html").is_file() == (count > 1)

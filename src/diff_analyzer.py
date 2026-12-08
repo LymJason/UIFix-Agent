@@ -108,3 +108,64 @@ def draw_regions(rendered, regions, path: Path, target=None):
         cv2.putText(annotated, str(region["id"]), (label_x + 4, label_y + 16),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 2, cv2.LINE_AA)
     Image.fromarray(cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB)).save(path)
+
+
+def draw_crop_compare(target, rendered, regions, path: Path, top_n: int = 3) -> bool:
+    """Crop Top-N diff regions at 1:1 pixel resolution side-by-side (Left: Target, Right: Render)."""
+    if not regions or target is None or rendered is None:
+        return False
+    h = max(target.shape[0], rendered.shape[0])
+    w = max(target.shape[1], rendered.shape[1])
+    t_img = _align_canvas(target, h, w)
+    r_img = _align_canvas(rendered, h, w)
+
+    rows = []
+    max_col_w = 560
+    pad = 12
+    header_h = 26
+    gap = 12
+
+    for region in regions[:top_n]:
+        box = region["box"]
+        x0 = max(0, box["x"] - pad)
+        y0 = max(0, box["y"] - pad)
+        x1 = min(w, box["x"] + box["width"] + pad)
+        y1 = min(h, box["y"] + box["height"] + pad)
+        if x1 - x0 < 8 or y1 - y0 < 8:
+            continue
+        t_crop = t_img[y0:y1, x0:x1]
+        r_crop = r_img[y0:y1, x0:x1]
+        ch, cw = t_crop.shape[:2]
+        if cw > max_col_w:
+            scale = max_col_w / cw
+            new_size = (max_col_w, max(1, int(round(ch * scale))))
+            t_crop = cv2.resize(t_crop, new_size, interpolation=cv2.INTER_AREA)
+            r_crop = cv2.resize(r_crop, new_size, interpolation=cv2.INTER_AREA)
+            ch, cw = t_crop.shape[:2]
+        row_w = cw * 2 + gap
+        row = np.full((header_h + ch + 8, row_w, 3), 245, dtype=np.uint8)
+        row[header_h:header_h + ch, 0:cw] = t_crop
+        row[header_h:header_h + ch, cw + gap:cw * 2 + gap] = r_crop
+        bgr = cv2.cvtColor(row, cv2.COLOR_RGB2BGR)
+        cv2.rectangle(bgr, (0, 0), (cw - 1, header_h - 1), (45, 55, 72), -1)
+        cv2.rectangle(bgr, (cw + gap, 0), (row_w - 1, header_h - 1), (180, 45, 45), -1)
+        cv2.putText(bgr, f"#{region['id']} Target ({box['width']}x{box['height']})",
+                    (6, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.48, (255, 255, 255), 1, cv2.LINE_AA)
+        cv2.putText(bgr, f"#{region['id']} Render",
+                    (cw + gap + 6, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.48, (255, 255, 255), 1, cv2.LINE_AA)
+        cv2.rectangle(bgr, (0, header_h), (cw - 1, header_h + ch - 1), (180, 180, 180), 1)
+        cv2.rectangle(bgr, (cw + gap, header_h), (row_w - 1, header_h + ch - 1), (180, 180, 180), 1)
+        rows.append(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
+
+    if not rows:
+        return False
+    canvas_w = max(r.shape[1] for r in rows)
+    total_h = sum(r.shape[0] for r in rows)
+    canvas = np.full((total_h, canvas_w, 3), 245, dtype=np.uint8)
+    y = 0
+    for r in rows:
+        rh, rw = r.shape[:2]
+        canvas[y:y + rh, 0:rw] = r
+        y += rh
+    Image.fromarray(canvas).save(path)
+    return True
